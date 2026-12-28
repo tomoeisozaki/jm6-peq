@@ -1,80 +1,84 @@
 # JM6 PEQ
 
-Equalizer 9 band untuk DAC USB-C **JCALLY JM6 Pro 2** di macOS. EQ dihitung oleh chip di dalam DAC, bukan oleh Mac.
+An experimental 9-band equalizer for the **JCALLY JM6 Pro 2** USB-C DAC on macOS. The filters run on the chip inside the DAC, not on your Mac.
 
-![Tampilan JM6 PEQ](docs/screenshot.png)
+![JM6 PEQ window](docs/screenshot.png)
 
-**English:** Experimental 9-band hardware EQ controller for the JCALLY JM6 Pro 2 (firmware 9.5.2.5) on macOS 14+. Filters run in the DAC's own DSP and live in RAM only, so they are lost on unplug and the firmware is never modified. Build with `zsh build-jm6-app.sh`. Use at your own risk. The protocol is documented in [docs/PROTOCOL.md](docs/PROTOCOL.md).
+## Read this first
 
-## Baca dulu
+- **Only for the JM6 Pro 2 with firmware 9.5.2.5.** The app checks the device name and firmware version and refuses anything else. The regular JM6 Pro has not been tested.
+- **It does not modify the firmware.** The EQ is kept in the DAC's RAM, so it is lost when you unplug the DAC. If something sounds wrong, unplug it and plug it back in.
+- **Start at a low volume.** Raising a slider makes the sound louder and can cause distortion.
+- **Tested on a single DAC.** EQ values were confirmed by reading them back from the DAC, but the effect on the sound has not been measured with instruments.
 
-- **Hanya untuk JM6 Pro 2 dengan firmware 9.5.2.5.** Aplikasi mengecek nama perangkat dan versi firmware, lalu menolak yang lain. JM6 Pro biasa belum pernah diuji.
-- **Tidak mengubah firmware.** EQ disimpan di RAM DAC, jadi hilang saat DAC dicabut. Kalau hasilnya aneh, cabut lalu sambungkan lagi.
-- **Mulai dari volume kecil.** Menaikkan slider membuat suara lebih keras dan bisa pecah.
-- **Baru diuji di satu unit DAC.** Nilai EQ terbukti masuk dan terbaca balik dari DAC, tetapi efeknya ke suara belum diukur dengan alat.
+## Disclaimer
 
-## Penafian
+This project is an **experiment**, made without official vendor documentation. The author and contributors are **not responsible** for damage to your DAC, earphones or other devices, hearing damage, data loss, or a voided warranty. By using it, you accept these risks.
 
-Proyek ini **eksperimen** dan dibuat tanpa dokumentasi resmi dari vendor. Pembuat dan kontributor **tidak bertanggung jawab** atas kerusakan DAC, earphone, atau perangkat lain, gangguan pendengaran, kehilangan data, maupun hilangnya garansi. Dengan memakainya, kamu menerima risikonya sendiri.
+## Requirements
 
-## Yang dibutuhkan
+- macOS 14 or later
+- Xcode Command Line Tools. If you don't have them, run `xcode-select --install`
 
-- macOS 14 atau lebih baru
-- Xcode Command Line Tools. Kalau belum ada, jalankan `xcode-select --install`
+## Installation
 
-## Cara memasang
-
-1. Unduh proyek ini (**Code > Download ZIP**) lalu ekstrak, atau pakai `git clone`.
-2. Buka Terminal, ketik `cd ` lalu seret foldernya ke jendela Terminal, dan tekan Enter.
-3. Buat aplikasinya:
+1. Download this project (**Code > Download ZIP**) and extract it, or use `git clone`.
+2. Open Terminal, type `cd ` (with a space), drag the folder into the Terminal window, and press Enter.
+3. Build the app:
 
    ```sh
    zsh build-jm6-app.sh
    ```
 
-4. Buka aplikasinya:
+4. Open it:
 
    ```sh
    open "JM6 PEQ.app"
    ```
 
-## Cara memakai
+You do not need to dump or flash any firmware.
 
-1. Sambungkan DAC, lalu buka aplikasi. Titik hijau berarti DAC terbaca.
-2. Geser slider. EQ terkirim begitu slider dilepas.
-3. Klik dua kali sebuah slider untuk kembali ke 0, atau klik **Flat semua** untuk mereset semuanya.
-4. **Save preset** menyimpan pengaturan ke file. Setelah **Load preset**, klik **Apply ke DAC**.
+## Usage
 
-Mode **Advanced** untuk mengatur jenis filter, frekuensi, gain, dan Q tiap band. Contoh preset ada di folder `presets`, dan dibuka lewat mode ini.
+The app's interface is currently in Indonesian. The labels you need are translated below.
 
-Kalau sample rate berubah, klik **Apply ke DAC** lagi supaya filternya dihitung ulang.
+1. Plug in the DAC and open the app. A green dot means the DAC was read successfully.
+2. Drag a slider. The EQ is sent when you release it.
+3. Double-click a slider to return it to 0, or click **Flat semua** (reset all) to reset every band.
+4. **Save preset** saves your settings to a file. After **Load preset**, click **Apply ke DAC** (apply to DAC).
 
-## Kalau bermasalah
+Use **Advanced** mode to set the filter type, frequency, gain and Q of each band. The example preset in the `presets` folder needs this mode.
 
-| Masalah | Solusi |
+If the sample rate changes, click **Apply ke DAC** again so the filters are recalculated.
+
+You can close the app after the EQ has been applied. It stays active until the DAC loses power.
+
+## Troubleshooting
+
+| Problem | Solution |
 |---|---|
-| DAC tidak terbaca | Cabut, tunggu 5 detik, sambungkan lagi, lalu klik **Read DAC** |
-| Muncul "Expected JM6PRO_2 firmware 9.5.2.5" | Versi DAC berbeda dan belum didukung. Jangan hapus pengecekannya |
-| Suara pecah | Turunkan volume atau kurangi slider yang dinaikkan |
-| Tidak bisa Apply di 352,8 atau 384 kHz | Filter sangat rendah tidak muat di presisi DAC. Pakai 192 kHz ke bawah |
-| EQ hilang | Normal setelah DAC dicabut. Muat preset lalu Apply lagi |
+| The DAC is not detected | Unplug it, wait 5 seconds, plug it back in, then click **Read DAC** |
+| "Expected JM6PRO_2 firmware 9.5.2.5" | Your DAC has a different version, which is not supported. Do not remove the check |
+| Distorted sound | Lower the volume or reduce the raised sliders |
+| Cannot apply at 352.8 or 384 kHz | Very low filters exceed the DAC's precision. Use 192 kHz or lower |
+| The EQ is gone | This is normal after unplugging. Load your preset and apply it again |
 
-## Rencana
+## Roadmap
 
-Tujuan jangka panjangnya adalah tersedia di semua perangkat: DAC lain, versi firmware lain, serta Windows, Linux, dan Android. **Saat ini yang didukung baru JM6 Pro 2 di macOS**, dan belum ada jadwal untuk yang lain. Setiap DAC harus diuji dulu, jadi jangan mencoba aplikasi ini di perangkat yang belum didukung dengan mengubah kodenya.
+The long-term goal is to support all devices: other DACs, other firmware versions, and Windows, Linux and Android. **Only the JM6 Pro 2 on macOS is supported today**, and there is no schedule for the rest. Every DAC has to be tested first, so please do not edit the code to force the app onto an unsupported device.
 
-## Melaporkan masalah
+## Reporting problems
 
-Buka **Issues** dan sertakan versi macOS, sample rate, versi firmware DAC, dan isi tombol **Log**. Jangan mengunggah file firmware.
+Open an **issue** and include your macOS version, sample rate, DAC firmware version, and the contents of the **Log** button. Please do not upload firmware files.
 
-## Untuk pengembang
+## For developers
 
-Protokol EQ dijelaskan di [docs/PROTOCOL.md](docs/PROTOCOL.md). Alat baris perintah `jm6-peq` ikut dibuat saat build. Jalankan tanpa argumen untuk melihat perintahnya. Tes tanpa DAC:
+The EQ protocol is described in [docs/PROTOCOL.md](docs/PROTOCOL.md). The build also creates a command-line tool, `jm6-peq`. Run it without arguments to list its commands. To test without a DAC:
 
 ```sh
 "JM6 PEQ.app/Contents/MacOS/JM6 PEQ" --self-test
 ```
 
-## Lisensi
+## License
 
-[MIT](LICENSE). Proyek independen, tidak berafiliasi dengan JCALLY, Synaptics, Conexant, atau TTGK. Repo ini tidak berisi firmware vendor.
+[MIT](LICENSE). This is an independent project, not affiliated with JCALLY, Synaptics, Conexant or TTGK. This repository contains no vendor firmware.
