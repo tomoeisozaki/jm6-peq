@@ -40,16 +40,14 @@ You do not need to dump or flash any firmware.
 
 ## Usage
 
-The app's interface is currently in Indonesian. The labels you need are translated below.
-
 1. Plug in the DAC and open the app. A green dot means the DAC was read successfully.
 2. Drag a slider. The EQ is sent when you release it.
-3. Double-click a slider to return it to 0, or click **Flat semua** (reset all) to reset every band.
-4. **Save preset** saves your settings to a file. After **Load preset**, click **Apply ke DAC** (apply to DAC).
+3. Double-click a slider to return it to 0, or click **Reset all** to reset every band.
+4. **Save preset** saves your settings to a file. After **Load preset**, click **Apply to DAC**.
 
 Use **Advanced** mode to set the filter type, frequency, gain and Q of each band. The example preset in the `presets` folder needs this mode.
 
-If the sample rate changes, click **Apply ke DAC** again so the filters are recalculated.
+If the sample rate changes, click **Apply to DAC** again so the filters are recalculated.
 
 You can close the app after the EQ has been applied. It stays active until the DAC loses power.
 

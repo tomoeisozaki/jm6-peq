@@ -128,7 +128,7 @@ struct CLIResult: Sendable {
 enum Controller {
     static func run(_ arguments: [String]) -> CLIResult {
         guard let executable = Bundle.main.url(forAuxiliaryExecutable: "jm6-peq") else {
-            return CLIResult(success: false, output: "Pengontrol USB tidak ditemukan.")
+            return CLIResult(success: false, output: "USB controller not found.")
         }
         let task = Process()
         let pipe = Pipe()
@@ -174,7 +174,7 @@ final class PEQModel: ObservableObject {
     @Published var busy = false
     @Published var connected = false
     @Published var dirty: Set<Int> = []
-    @Published var status = "Membaca konfigurasi DAC…"
+    @Published var status = "Reading DAC settings…"
     @Published var errorDetail: String?
     @Published var lastLog = ""
     private var saved: Preset?
@@ -192,7 +192,7 @@ final class PEQModel: ObservableObject {
         guard band != bands[id-1] else { return }
         bands[id-1] = band
         dirty.insert(id)
-        status = "Lepas slider untuk mengirim ke DAC."
+        status = "Release the slider to send it to the DAC."
     }
 
     func commitSlider() {
@@ -219,7 +219,7 @@ final class PEQModel: ObservableObject {
         audio = JM6AudioInfo.read()
         if wasDetected && !audio.detected && connected {
             connected = false
-            status = "DAC terputus. Sambungkan dan klik Read DAC."
+            status = "DAC disconnected. Plug it in and click Read DAC."
         }
         if rate != before { rateChanged() }
     }
@@ -233,7 +233,7 @@ final class PEQModel: ObservableObject {
     private func rateChanged() {
         let affected = bands.filter { $0.enabled && $0.raw == nil }.map(\.id)
         dirty.formUnion(affected)
-        if !affected.isEmpty && !busy { status = "Sample rate berubah. Apply untuk menghitung ulang filter." }
+        if !affected.isEmpty && !busy { status = "Sample rate changed. Apply to recalculate the filters." }
     }
 
     func edit(_ id: Int, _ change: (inout Band) -> Void) {
@@ -247,7 +247,7 @@ final class PEQModel: ObservableObject {
         bands[i] = band
         selected = id
         dirty.insert(id)
-        status = "Perubahan menunggu Apply."
+        status = "Changes are waiting to be applied."
     }
 
     func flatAll() {
@@ -257,14 +257,14 @@ final class PEQModel: ObservableObject {
             bands[i].raw = nil
         }
         dirty = Set(1...9)
-        status = "Semua band disiapkan ke flat. Klik Apply."
+        status = "All bands set to flat. Click Apply."
     }
 
     func readDevice() {
         guard !busy else { return }
         refreshAudio()
         busy = true
-        status = "Membaca 18 slot stereo…"
+        status = "Reading 18 stereo slots…"
         errorDetail = nil
         Task {
             let response = await Task.detached { Controller.run(["read"]) }.value
@@ -272,7 +272,7 @@ final class PEQModel: ObservableObject {
             lastLog = response.output
             guard response.success, let raw = Controller.slots(response.output) else {
                 connected = false
-                status = "DAC belum bisa dibaca. Cek koneksi USB."
+                status = "Could not read the DAC. Check the USB connection."
                 errorDetail = response.output
                 return
             }
@@ -297,7 +297,7 @@ final class PEQModel: ObservableObject {
                 guard band.raw == nil else { return false }
                 return band.slot(rate: rate) != raw[0][band.id-1] || band.slot(rate: rate) != raw[1][band.id-1]
             }.map(\.id))
-            status = dirty.isEmpty ? "18 slot terverifikasi dari DAC." : "Sample rate berbeda. Apply untuk menyesuaikan."
+            status = dirty.isEmpty ? "18 slots read from the DAC." : "Sample rate differs. Apply to adjust the filters."
         }
     }
 
@@ -314,7 +314,7 @@ final class PEQModel: ObservableObject {
         busy = true
         applying = true
         applyAgain = false
-        status = "Menulis dan memverifikasi \(changed.count) band stereo…"
+        status = "Writing and verifying \(changed.count) stereo band(s)…"
         errorDetail = nil
         Task {
             let response = await Task.detached { Controller.run(arguments) }.value
@@ -325,7 +325,7 @@ final class PEQModel: ObservableObject {
                 // Bands moved again during the write are still pending.
                 dirty.subtract(changed.filter { bands[$0-1] == snapshot[$0-1] })
                 if rate != snapshotRate { rateChanged() }
-                status = "EQ berhasil diterapkan dan diverifikasi."
+                status = "EQ applied and verified."
                 saved = Preset(sampleRate: snapshotRate, bands: snapshot)
                 if let data = try? JSONEncoder().encode(saved) {
                     UserDefaults.standard.set(data, forKey: "lastVerifiedPreset")
@@ -333,7 +333,7 @@ final class PEQModel: ObservableObject {
                 if applyAgain { apply() }
             } else {
                 connected = false
-                status = "Apply gagal. Baca DAC ulang untuk memeriksa pemulihan."
+                status = "Apply failed. Click Read DAC to check the current state."
                 errorDetail = response.output
             }
         }
@@ -353,7 +353,7 @@ final class PEQModel: ObservableObject {
     func savePreset() {
         let preset = Preset(sampleRate: rate, bands: bands)
         guard Self.validPreset(preset) else {
-            status = "Preset berisi filter raw atau nilai tidak valid. Edit band tersebut dahulu."
+            status = "The preset has raw filters or invalid values. Edit those bands first."
             return
         }
         let panel = NSSavePanel()
@@ -364,8 +364,8 @@ final class PEQModel: ObservableObject {
             let encoder = JSONEncoder()
             encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
             try encoder.encode(preset).write(to: url, options: .atomic)
-            status = "Preset disimpan."
-        } catch { errorDetail = error.localizedDescription; status = "Preset gagal disimpan." }
+            status = "Preset saved."
+        } catch { errorDetail = error.localizedDescription; status = "Could not save the preset." }
     }
 
     func loadPreset() {
@@ -375,11 +375,11 @@ final class PEQModel: ObservableObject {
         guard panel.runModal() == .OK, let url = panel.url else { return }
         do {
             let preset = try JSONDecoder().decode(Preset.self, from: Data(contentsOf: url))
-            guard Self.validPreset(preset) else { status = "Format atau nilai preset tidak valid."; return }
+            guard Self.validPreset(preset) else { status = "Invalid preset format or values."; return }
             bands = preset.bands
             dirty = Set(1...9)
-            status = "Preset dimuat. Apply pada sample rate yang dipilih."
-        } catch { errorDetail = error.localizedDescription; status = "Preset gagal dibaca." }
+            status = "Preset loaded. Click Apply to send it to the DAC."
+        } catch { errorDetail = error.localizedDescription; status = "Could not read the preset." }
     }
 }
 
@@ -520,9 +520,9 @@ struct BandRow: View {
             TextField("Q",value: binding(\.q),format: .number.precision(.fractionLength(1...3)))
                 .frame(width: 82).monospacedDigit()
             if band.raw != nil {
-                Text("Raw dari DAC").foregroundStyle(.orange).font(.caption)
+                Text("Raw from DAC").foregroundStyle(.orange).font(.caption)
             } else if band.slot(rate: model.rate) == nil {
-                Text("Nilai invalid").foregroundStyle(.orange).font(.caption)
+                Text("Invalid value").foregroundStyle(.orange).font(.caption)
             } else if model.dirty.contains(band.id) {
                 Text("Edited").foregroundStyle(mint).font(.caption)
             } else {
@@ -532,7 +532,7 @@ struct BandRow: View {
             Button {
                 model.edit(band.id) { $0.enabled = false; $0.gain = 0 }
             } label: { Image(systemName: "arrow.counterclockwise") }
-                .buttonStyle(.borderless).help("Set band ke flat")
+                .buttonStyle(.borderless).help("Reset band to flat")
         }
         .font(.system(size: 13)).padding(.horizontal,12).padding(.vertical,3)
         .background(active ? .white.opacity(0.055) : .clear)
@@ -592,7 +592,7 @@ struct GainSlider: View {
         }
         .accessibilityElement()
         .accessibilityLabel("\(frequencyLabel(SliderLayout.frequencies[id-1])) hertz")
-        .accessibilityValue(String(format: "%.1f desibel", gain))
+        .accessibilityValue(String(format: "%.1f decibels", gain))
         .accessibilityAdjustableAction { step($0 == .increment ? 0.5 : -0.5) }
     }
 }
@@ -603,10 +603,10 @@ struct SliderPanel: View {
         let peak = SliderLayout.peak(model.bands, rate: model.rate)
         VStack(spacing: 10) {
             HStack {
-                Text("Klik dua kali untuk kembali ke 0").foregroundStyle(muted)
+                Text("Double-click to reset to 0").foregroundStyle(muted)
                 Spacer()
                 if peak >= 0.5 {
-                    Text(String(format: "Boost tertinggi %+.1f dB. Turunkan volume kalau suara pecah.", peak))
+                    Text(String(format: "Peak boost %+.1f dB. Lower the volume if it distorts.", peak))
                         .foregroundStyle(.orange)
                 }
             }.font(.caption)
@@ -614,9 +614,9 @@ struct SliderPanel: View {
                 HStack(spacing: 4) { ForEach(1...9, id: \.self) { GainSlider(model: model, id: $0) } }
             } else {
                 VStack(spacing: 12) {
-                    Text("EQ saat ini memakai filter dari mode Advanced, jadi tidak bisa ditampilkan sebagai slider.")
+                    Text("The current EQ uses Advanced mode filters, so it cannot be shown as sliders.")
                         .foregroundStyle(muted)
-                    Button("Ganti ke slider, mulai dari 0") { model.flatAll(); model.apply() }
+                    Button("Switch to sliders, starting from 0") { model.flatAll(); model.apply() }
                         .disabled(model.busy || !model.connected)
                 }.frame(maxWidth: .infinity, maxHeight: .infinity)
             }
@@ -634,7 +634,7 @@ struct MainView: View {
 
     private var graphStatus: String {
         let invalid = model.invalidBands
-        return invalid.isEmpty ? "Q22 · Stereo · 9 band" : "Periksa band " + invalid.map { String($0) }.joined(separator: ", ")
+        return invalid.isEmpty ? "Q22 · Stereo · 9 bands" : "Check band " + invalid.map { String($0) }.joined(separator: ", ")
     }
     var body: some View {
         VStack(spacing: 10) {
@@ -653,19 +653,19 @@ struct MainView: View {
                 }.labelsHidden().pickerStyle(.segmented).frame(width: 170)
                 Spacer()
                 VStack(alignment: .trailing,spacing: 3) {
-                    Text(model.audio.rate.map { rateLabel($0) } ?? "Sample rate belum terdeteksi")
+                    Text(model.audio.rate.map { rateLabel($0) } ?? "Sample rate not detected")
                         .font(.system(size: 16,weight: .semibold,design: .monospaced))
-                    Text(model.audio.bits.map { "\($0)-bit PCM  ·  USB Audio" } ?? "Hardware DSP via USB").font(.caption).foregroundStyle(muted)
-                        .help(model.audio.format192Bits.isEmpty ? "Format fisik CoreAudio saat ini" : "192 kHz: " + model.audio.format192Bits.map { String($0) }.joined(separator: ", ") + " bit tersedia")
+                    Text(model.audio.bits.map { "\($0)-bit PCM  ·  USB Audio" } ?? "Hardware DSP over USB").font(.caption).foregroundStyle(muted)
+                        .help(model.audio.format192Bits.isEmpty ? "Current CoreAudio physical format" : "192 kHz: " + model.audio.format192Bits.map { String($0) }.joined(separator: ", ") + " bit available")
                 }
                 Button { model.readDevice() } label: { Label("Read DAC",systemImage: "arrow.clockwise") }
                     .disabled(model.busy).padding(.leading,10)
             }
             VStack(alignment: .leading,spacing: 5) {
                 HStack {
-                    Text("RESPONS FREKUENSI").font(.system(size: 11,weight: .semibold)).tracking(1).foregroundStyle(muted)
+                    Text("FREQUENCY RESPONSE").font(.system(size: 11,weight: .semibold)).tracking(1).foregroundStyle(muted)
                     Spacer()
-                    Text("Desain \(rateLabel(model.rate))").font(.caption).foregroundStyle(muted)
+                    Text("Designed for \(rateLabel(model.rate))").font(.caption).foregroundStyle(muted)
                     Picker("Sample rate",selection: Binding(get: {model.rateChoice},set: {model.selectRate($0)})) {
                         Text("Auto").tag(0.0)
                         ForEach(model.rates,id: \.self) { Text(rateLabel($0)).tag($0) }
@@ -676,7 +676,7 @@ struct MainView: View {
                 }.frame(height: 184).allowsHitTesting(!model.busy && !sliderMode)
                 HStack(spacing: 10) {
                     Circle().fill(mint).frame(width: 7,height: 7)
-                    Text("Total perkiraan respons").font(.caption).foregroundStyle(muted)
+                    Text("Estimated total response").font(.caption).foregroundStyle(muted)
                     Spacer()
                     Text(graphStatus)
                         .font(.caption).foregroundStyle(model.invalidBands.isEmpty ? muted : .orange)
@@ -702,11 +702,11 @@ struct MainView: View {
             HStack(spacing: 10) {
                 Button { model.loadPreset() } label: { Label("Load preset",systemImage: "folder") }.disabled(model.busy)
                 Button { model.savePreset() } label: { Label("Save preset",systemImage: "square.and.arrow.down") }.disabled(model.busy)
-                Button { model.flatAll(); if sliderMode { model.apply() } } label: { Label("Flat semua",systemImage: "equal") }.disabled(model.busy)
+                Button { model.flatAll(); if sliderMode { model.apply() } } label: { Label("Reset all",systemImage: "equal") }.disabled(model.busy)
                 Spacer()
                 if model.busy { ProgressView().controlSize(.small) }
-                if !model.dirty.isEmpty { Text("\(model.dirty.count) band diedit").font(.caption).foregroundStyle(muted) }
-                Button { model.apply() } label: { Label("Apply ke DAC",systemImage: "checkmark.circle").font(.system(size: 13,weight: .semibold)).padding(.horizontal,9).padding(.vertical,4) }
+                if !model.dirty.isEmpty { Text("\(model.dirty.count) band(s) edited").font(.caption).foregroundStyle(muted) }
+                Button { model.apply() } label: { Label("Apply to DAC",systemImage: "checkmark.circle").font(.system(size: 13,weight: .semibold)).padding(.horizontal,9).padding(.vertical,4) }
                     .buttonStyle(.borderedProminent).tint(mint).foregroundStyle(model.canApply ? Color.black : muted).disabled(!model.canApply)
             }
             HStack {
@@ -723,7 +723,7 @@ struct MainView: View {
         .onReceive(poll) { _ in if !model.busy { model.refreshAudio() } }
         .sheet(isPresented: $showLog) {
             VStack(alignment: .leading,spacing: 12) {
-                HStack { Text("Log DAC").font(.headline); Spacer(); Button("Tutup") { showLog = false } }
+                HStack { Text("DAC log").font(.headline); Spacer(); Button("Close") { showLog = false } }
                 ScrollView { Text(model.errorDetail ?? model.lastLog).font(.system(.caption,design: .monospaced)).textSelection(.enabled).frame(maxWidth: .infinity,alignment: .leading) }
             }.padding(18).frame(width: 640,height: 400)
         }
