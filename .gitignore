@@ -1,0 +1,11 @@
+# build output
+*.app/
+/jm6-peq
+.DS_Store
+__pycache__/
+
+# vendor firmware must never be committed
+*.bin
+*.partial
+*.fw
+*.cab

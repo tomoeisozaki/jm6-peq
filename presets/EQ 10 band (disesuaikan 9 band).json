@@ -1,0 +1,78 @@
+{
+  "sampleRate": 48000,
+  "note": "Converted from a 10-band EQ; bands 7-10 were refitted to three bands. Global gain +1.5 dB is not included.",
+  "bands": [
+    {
+      "id": 1,
+      "enabled": true,
+      "kind": "peak",
+      "frequency": 21,
+      "gain": -1.5,
+      "q": 0.56
+    },
+    {
+      "id": 2,
+      "enabled": true,
+      "kind": "peak",
+      "frequency": 160,
+      "gain": -3.0,
+      "q": 1.0
+    },
+    {
+      "id": 3,
+      "enabled": true,
+      "kind": "peak",
+      "frequency": 390,
+      "gain": 1.1,
+      "q": 2.0
+    },
+    {
+      "id": 4,
+      "enabled": true,
+      "kind": "peak",
+      "frequency": 640,
+      "gain": 1.2,
+      "q": 1.5
+    },
+    {
+      "id": 5,
+      "enabled": true,
+      "kind": "peak",
+      "frequency": 1400,
+      "gain": -0.6,
+      "q": 2.0
+    },
+    {
+      "id": 6,
+      "enabled": true,
+      "kind": "peak",
+      "frequency": 2500,
+      "gain": 2.2,
+      "q": 2.0
+    },
+    {
+      "id": 7,
+      "enabled": true,
+      "kind": "peak",
+      "frequency": 7371,
+      "gain": -4.7,
+      "q": 1.83
+    },
+    {
+      "id": 8,
+      "enabled": true,
+      "kind": "peak",
+      "frequency": 9510,
+      "gain": 5.7,
+      "q": 2.08
+    },
+    {
+      "id": 9,
+      "enabled": true,
+      "kind": "peak",
+      "frequency": 11698,
+      "gain": -7.7,
+      "q": 1.32
+    }
+  ]
+}
